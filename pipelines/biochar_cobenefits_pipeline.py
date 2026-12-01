@@ -7,24 +7,13 @@ INSTALL (once)
     pip install sentence-transformers pandas numpy scikit-learn openpyxl matplotlib
     # optional, only for --use_llm:  pip install anthropic
 
-RUN
+OPEN cobenefit_configs.py
+
+RUN in terminal
      A:/school/NTU/ES3008/miniconda/python.exe "A:/school/NTU/ES3008/sbert files/cobenefits/biochar_cobenefits_results/biochar_cobenefits_pipeline.py" --input "A:/school/NTU/ES3008/abstract csv/biochar_cobenefits.csv" --gold_xlsx "A:/school/NTU/ES3008/Meta-analysis_Keywords (2).xlsx"
 
     # optional: LLM structured extraction (needs ANTHROPIC_API_KEY)
     python ifm_cobenefits_pipeline.py --input ifm_cobenefits.csv --use_llm
-
-
-## run in R console first
-install.packages("reticulate")        # skip if already installed
-library(reticulate)
-
-conda_create("ew-pipeline", python_version = "3.11")
-
-conda_install("ew-pipeline",
-              c("pandas", "numpy", "scikit-learn", "openpyxl", "matplotlib"),
-              pip = TRUE)
-
-conda_install("ew-pipeline", "sentence-transformers", pip = TRUE)   # large download (pulls in torch), takes a few minutes
 =========================
 """
 
