@@ -3,22 +3,6 @@
 """
 daccs_cobenefits_pipeline.py
 =========================
-One file, three stages, for the direct air carbon capture and storage (DACCS) co-benefit papers
-exported from Scopus (daccs_cobenefits.csv):
-
-  STAGE 1  SBERT retrieval   - split every abstract into sentences, embed them,
-                               and keep the sentences that describe co-benefits.
-  STAGE 2  Extraction        - from retrieved sentences, pull out key phrases,
-                               outcomes, directions, quantities, and optional
-                               LLM-based structured findings.
-  STAGE 3  Categorisation    - multi-label assignment to DACCS co-benefit
-                               sub-categories (economic opportunities/jobs,
-                               renewable-energy integration, waste-heat use,
-                               industrial infrastructure, and others), plus
-                               data-driven discovery of additional categories.
-
-No training is required. SBERT is used as a frozen, pretrained encoder.
-
 INSTALL (once)
     pip install sentence-transformers pandas numpy scikit-learn openpyxl matplotlib
     # optional, only for --use_llm:  pip install anthropic
@@ -44,6 +28,7 @@ conda_install("ew-pipeline",
               pip = TRUE)
 
 conda_install("ew-pipeline", "sentence-transformers", pip = TRUE)   # large download (pulls in torch), takes a few minutes
+=========================
 """
 
 import argparse
