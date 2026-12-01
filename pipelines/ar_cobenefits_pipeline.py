@@ -25,6 +25,7 @@ conda_install("ew-pipeline",
               pip = TRUE)
 
 conda_install("ew-pipeline", "sentence-transformers", pip = TRUE)   # large download (pulls in torch), takes a few minutes
+=========================
 """
 
 import argparse
