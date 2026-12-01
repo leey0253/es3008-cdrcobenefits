@@ -25,3 +25,21 @@ Instructions on how to run the script is written at the top of each script.
 
 Configuration blocks for the co-benefits pipelines, one per CDR method. This ensures pipelines for each CDR 
 method remain standardised, while lexicon and risk categories are unique to each method.
+
+Keep this script open while running the pipelines.
+
+## Notes
+
+All scripts were ran in RStudio. To run Python scripts in RStudio, run the following in R console first:
+
+          install.packages("reticulate")        # skip if already installed
+          
+          library(reticulate)
+        
+          conda_create("ew-pipeline", python_version = "3.11")
+        
+          conda_install("ew-pipeline",
+                        c("pandas", "numpy", "scikit-learn", "openpyxl", "matplotlib"),
+                        pip = TRUE)
+        
+          conda_install("ew-pipeline", "sentence-transformers", pip = TRUE)   # large download (pulls in torch), takes a few minutes
