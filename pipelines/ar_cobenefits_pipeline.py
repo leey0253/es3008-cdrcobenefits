@@ -3,22 +3,6 @@
 """
 ar_cobenefits_pipeline.py
 =========================
-One file, three stages, for the Afforestation/Reforestation (AR) co-benefit papers
-exported from Scopus (ar_cobenefits.csv):
-
-  STAGE 1  SBERT retrieval   - split every abstract into sentences, embed them,
-                               and keep the sentences that describe co-benefits.
-  STAGE 2  Extraction        - from retrieved sentences, pull out key phrases,
-                               outcomes, directions, quantities, and optional
-                               LLM-based structured findings.
-  STAGE 3  Categorisation    - multi-label assignment to AR co-benefit
-                               sub-categories (economic opportunities/jobs,
-                               renewable-energy integration, waste-heat use,
-                               industrial infrastructure, and others), plus
-                               data-driven discovery of additional categories.
-
-No training is required. SBERT is used as a frozen, pretrained encoder.
-
 INSTALL (once)
     pip install sentence-transformers pandas numpy scikit-learn openpyxl matplotlib
     # optional, only for --use_llm:  pip install anthropic
