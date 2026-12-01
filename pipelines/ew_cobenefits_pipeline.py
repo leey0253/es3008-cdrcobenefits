@@ -3,46 +3,18 @@
 """
 ew_cobenefits_pipeline.py
 =========================
-One file, three stages, for the enhanced (rock) weathering co-benefit papers
-exported from Scopus (ew_cobenefits.csv):
-
-  STAGE 1  SBERT retrieval   - split every abstract into sentences, embed them,
-                               and keep the sentences that describe co-benefits.
-  STAGE 2  Extraction        - from the retrieved sentences, pull out
-                               (a) key phrases (KeyBERT-style, SBERT-ranked),
-                               (b) results: outcome + direction + numbers,
-                               (c) study context: rock type, crop, application
-                                   rate, study type, risks/trade-offs,
-                               (d) optional: LLM structured extraction.
-  STAGE 3  Categorisation    - multi-label assignment of each paper to co-benefit
-                               sub-categories (crop yield, air quality, water
-                               quality, + others) and data-driven discovery of
-                               sub-categories you did not define.
-
-No training is required. SBERT is used as a frozen, pretrained encoder.
-
 INSTALL (once)
     pip install sentence-transformers pandas numpy scikit-learn openpyxl matplotlib
     # optional, only for --use_llm:  pip install anthropic
+
+OPEN cobenefit_configs.py
 
 RUN
     A:/school/NTU/ES3008/miniconda/python.exe "A:/school/NTU/ES3008/sbert files/cobenefits/ew_cobenefits_results/ew_cobenefits_pipeline.py" --input "A:/school/NTU/ES3008/abstract csv/ew_cobenefits.csv" --gold_xlsx "A:/school/NTU/ES3008/Meta-analysis_Keywords (2).xlsx"
     
     # optional: LLM structured extraction (needs ANTHROPIC_API_KEY)
     python ew_cobenefits_pipeline.py --input ew_cobenefits.csv --use_llm
-
-
-## run in R console first
-install.packages("reticulate")        # skip if already installed
-library(reticulate)
-
-conda_create("ew-pipeline", python_version = "3.11")
-
-conda_install("ew-pipeline",
-              c("pandas", "numpy", "scikit-learn", "openpyxl", "matplotlib"),
-              pip = TRUE)
-
-conda_install("ew-pipeline", "sentence-transformers", pip = TRUE)   # large download (pulls in torch), takes a few minutes
+=========================
 """
 
 import argparse
