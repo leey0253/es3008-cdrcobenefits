@@ -12,7 +12,7 @@
   The [eval_and_sdg](https://github.com/leey0253/es3008-cdrcobenefits/tree/580a82f4dc8401c3837111d652974b1713f46826/eval_and_sdg) folder includes scripts to evaluate model performance via the calculation of F1 scores, and map extracted co-benefits to its associated Sustainable Development Goals (SDGs). 
 
 - **Figure Generation**  
-  The [plots] folder provides the code used to create all figures in the report.
+  The [plots](https://github.com/leey0253/es3008-cdrcobenefits/tree/741edf41a0de7694c48e312571b4c07d6f5a72f9/plots) folder provides the code used to create all figures in the report.
 
 ## Notes
 
