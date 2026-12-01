@@ -2,6 +2,9 @@
 
 ## Repository Structure
 
+- **Scopus CDR Publications**  
+  The [scopus_publications] folder contains the csv datasets of Scopus papers, extracted using method-specific advanced queries.
+  
 - **Co-benefit Pipelines**  
   The [pipelines] folder contains the code for the SBERT model to retrieve co-benefit information from the Scopus pools of each CDR method.
 
