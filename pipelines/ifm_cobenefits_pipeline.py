@@ -3,44 +3,18 @@
 """
 ifm_cobenefits_pipeline.py
 =========================
-One file, three stages, for the Improved Forest Management (IFM) co-benefit papers
-exported from Scopus (ifm_cobenefits.csv):
-
-  STAGE 1  SBERT retrieval   - split every abstract into sentences, embed them,
-                               and keep the sentences that describe co-benefits.
-  STAGE 2  Extraction        - from retrieved sentences, pull out key phrases,
-                               outcomes, directions, quantities, and optional
-                               LLM-based structured findings.
-  STAGE 3  Categorisation    - multi-label assignment to IFM co-benefit
-                               sub-categories (economic opportunities/jobs,
-                               renewable-energy integration, waste-heat use,
-                               industrial infrastructure, and others), plus
-                               data-driven discovery of additional categories.
-
-No training is required. SBERT is used as a frozen, pretrained encoder.
-
 INSTALL (once)
     pip install sentence-transformers pandas numpy scikit-learn openpyxl matplotlib
     # optional, only for --use_llm:  pip install anthropic
 
-RUN
+OPEN cobenefit_configs.py
+
+RUN in terminal
     A:/school/NTU/ES3008/miniconda/python.exe "A:/school/NTU/ES3008/sbert files/cobenefits/ifm_cobenefits_results/ifm_cobenefits_pipeline.py" --input "A:/school/NTU/ES3008/abstract csv/ifm_cobenefits.csv" --gold_xlsx "A:/school/NTU/ES3008/Meta-analysis_Keywords (2).xlsx"
 
     # optional: LLM structured extraction (needs ANTHROPIC_API_KEY)
     python ifm_cobenefits_pipeline.py --input ifm_cobenefits.csv --use_llm
-
-
-## run in R console first
-install.packages("reticulate")        # skip if already installed
-library(reticulate)
-
-conda_create("ew-pipeline", python_version = "3.11")
-
-conda_install("ew-pipeline",
-              c("pandas", "numpy", "scikit-learn", "openpyxl", "matplotlib"),
-              pip = TRUE)
-
-conda_install("ew-pipeline", "sentence-transformers", pip = TRUE)   # large download (pulls in torch), takes a few minutes
+=========================
 """
 
 import argparse
