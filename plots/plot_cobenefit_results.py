@@ -1,8 +1,260 @@
-# Run each section in Python console to plot a graph (saved as .png)
+# Each section plots one graph (saved as png)
+# Run each section in Python console 
 # DACCS plots are separated from the plots for the other 5 methods due to differences in category labels
 
 # =============================================================================
-# Co-benefit categories by year across CDR methods (biochar, OAE, ERW, AR, IFM)
+# Plot 1a: Pie chart of co-benefit categories per CDR method (biochar, ERW, OAE, AR, IFM)
+# =============================================================================
+import os
+import matplotlib.colors as mcolors
+import matplotlib.patches as mpatches
+import matplotlib.pyplot as plt
+import pandas as pd
+
+# 1. Renamed & wrapped labels (from lines 30-47 of plot_cobenefit_results.py + remaining categories)
+label_map = {
+    "crop_yield_growth": "Crop Yield\n& Growth",
+    "soil_organic_carbon": "Soil Organic\nCarbon",
+    "renewable_energy_integration": "Renewable Energy\nIntegration",
+    "technology_innovation_knowledge": "Tech Innovation\n& Knowledge",
+    "air_quality": "Air Quality",
+    "biodiversity_terrestrial_ecosystems": "Terrestrial Biodiversity\n& Ecosystems",
+    "employment_livelihoods": "Employment\n& Livelihoods",
+    "soil_health_fertility": "Soil Health\n& Fertility",
+    "co2_utilisation_circular_economy": "CO2 Utilisation &\nCircular Econ.",
+    "nutrient_supply": "Nutrient Supply",
+    "industrialisation_infrastructure": "Industrialisation &\nInfrastructure",
+    "risk_tradeoff": "Risk / Trade-off\n(Explicit)",
+    "marine_ecosystems_ocean_acidification": "Marine Ecosystems &\nOcean Acidification Mitigation",
+    "waste_valorisation": "Waste Valorisation",
+    "water_cycle_regulation": "Water Cycle\nRegulation",
+    "ghg_emission_reduction": "GHG Emission\nReduction",
+    "plant_health_resilience": "Plant Health &\nResilience",
+    "erosion_reduction": "Erosion\nReduction",
+    "land_use": "Land Use",
+    "energy_security_resilience": "Energy Security &\nResilience",
+}
+
+ALL_20_CATEGORIES = list(label_map.keys())
+LEGEND_LABELS = {cat: label_map[cat].replace("\n", " ") for cat in ALL_20_CATEGORIES}
+
+# 2. Fixed 20-color map (interleaved tab20 for contrast)
+base20 = [mcolors.to_hex(c) for c in plt.get_cmap("tab20").colors]
+colors_20 = [base20[i] for i in range(0, 20, 2)] + [base20[i] for i in range(1, 20, 2)]
+FIXED_COLOR_MAP = {cat: colors_20[i] for i, cat in enumerate(ALL_20_CATEGORIES)}
+
+
+def load_summary_counts(summary_csv):
+    """Read only from *_category_summary.csv for present taxonomy categories (n_papers > 0)."""
+    if not os.path.exists(summary_csv):
+        return {}
+    sdf = pd.read_csv(summary_csv)
+    sdf = sdf[
+        ~sdf["category"].astype(str).str.startswith("discovered:")
+        & sdf["category"].isin(ALL_20_CATEGORIES)
+        & (sdf["n_papers"] > 0)
+    ]
+    return dict(zip(sdf["category"], sdf["n_papers"].astype(int)))
+
+
+base_dir = "A:/school/NTU/ES3008/sbert files/cobenefits"
+methods = [
+    ("Biochar", f"{base_dir}/biochar_cobenefits_results/biochar_cobenefits_category_summary.csv"),
+    ("AR (Afforestation / Reforestation)", f"{base_dir}/ar_cobenefits_results/ar_cobenefits_category_summary.csv"),
+    ("IFM (Improved Forest Management)", f"{base_dir}/ifm_cobenefits_results/ifm_cobenefits_category_summary.csv"),
+    ("OAE (Ocean Alkalinity Enhancement)", f"{base_dir}/oae_cobenefits_results/oae_cobenefits_category_summary.csv"),
+    ("ERW (Enhanced Rock Weathering)", f"{base_dir}/ew_cobenefits_results/ew_cobenefits_category_summary.csv"),
+]
+
+# 3. 2x3 grid: 5 method pies (axes[0:5]) + 6th empty slot for legend (axes[5])
+fig, axes = plt.subplots(2, 3, figsize=(21, 11.5))
+fig.patch.set_facecolor("white")
+axes_flat = axes.flatten()
+
+categories_seen = set()
+
+for ax, (title, s_csv) in zip(axes_flat[:5], methods):
+    cat_counts = load_summary_counts(s_csv)
+    present_cats = [c for c in ALL_20_CATEGORIES if cat_counts.get(c, 0) > 0]
+    categories_seen.update(present_cats)
+
+    if not present_cats:
+        ax.set_title(title, fontweight="bold", fontsize=11, loc="left")
+        ax.text(0.5, 0.5, "Summary CSV not found\nor no categories > 0", ha="center", va="center", transform=ax.transAxes)
+        ax.axis("off")
+        continue
+
+    sizes = [cat_counts[c] for c in present_cats]
+    total = sum(sizes)
+    pie_colors = [FIXED_COLOR_MAP[c] for c in present_cats]
+    pie_labels = [
+        f"{LEGEND_LABELS[c]}\n{v} ({v / total * 100:.1f}%)" if (v / total) >= 0.02 else ""
+        for c, v in zip(present_cats, sizes)
+    ]
+
+    ax.pie(
+        sizes,
+        labels=pie_labels,
+        colors=pie_colors,
+        startangle=90,
+        counterclock=False,
+        wedgeprops=dict(edgecolor="white", linewidth=1.0),
+        textprops=dict(fontsize=7.5),
+        labeldistance=1.08,
+    )
+    ax.set_title(f"{title} (n={total})", fontweight="bold", fontsize=11, loc="left", pad=10)
+
+# 4. Remove 6th empty subplot frame and place the shared legend in its space
+empty_ax = axes_flat[5]
+empty_ax.axis("off")
+bbox = empty_ax.get_position()
+
+legend_cats = [c for c in ALL_20_CATEGORIES if c in categories_seen]
+legend_handles = [
+    mpatches.Patch(color=FIXED_COLOR_MAP[c], label=LEGEND_LABELS[c])
+    for c in legend_cats
+]
+
+fig.legend(
+    handles=legend_handles,
+    title="Co-Benefit Category",
+    loc="center left",
+    bbox_to_anchor=(bbox.x0 + 0.01, bbox.y0 + bbox.height / 2),
+    ncol=2 if len(legend_handles) > 10 else 1,
+    fontsize=8.5,
+    title_fontsize=9.5,
+    frameon=True,
+    facecolor="#FAFAFA",
+    edgecolor="#DDDDDD",
+)
+
+fig.suptitle(
+    "Co-Benefit Category Distribution Across CDR Methods",
+    fontsize=14,
+    fontweight="bold",
+    y=0.98,
+)
+
+plt.tight_layout(rect=[0, 0, 1, 0.95])
+plt.savefig(f"{base_dir}/5_cobenefit_pies_summaryonly.png", dpi=220, bbox_inches="tight")
+plt.close(fig)
+
+# =============================================================================
+# Plot 1b: Pie chart of co-benefit categories for DACCS
+# =============================================================================
+import matplotlib.colors as mcolors
+import matplotlib.patches as mpatches
+import matplotlib.pyplot as plt
+import pandas as pd
+
+# 1. Load DACCS summary CSV
+csv_path = "A:/school/NTU/ES3008/sbert files/cobenefits/daccs_cobenefits_results/daccs_cobenefits_category_summary.csv"
+df = pd.read_csv(csv_path)
+
+plt.rcParams['font.family'] = 'sans-serif'  # Options: 'serif', 'sans-serif', 'monospace'
+plt.rcParams['font.sans-serif'] = ['Calibri']
+
+# 2. Renamed & wrapped labels (lines 30-47 of plot_cobenefit_results.py + DACCS & extended categories)
+label_map = {
+    "crop_yield_growth": "Crop Yield\n& Growth",
+    "soil_organic_carbon": "Soil Organic\nCarbon",
+    "renewable_energy_integration": "Renewable Energy\nIntegration",
+    "technology_innovation_knowledge": "Tech Innovation\n& Knowledge",
+    "air_quality": "Air Quality",
+    "biodiversity_terrestrial_ecosystems": "Terrestrial Biodiversity\n& Ecosystems",
+    "employment_livelihoods": "Employment\n& Livelihoods",
+    "soil_health_fertility": "Soil Health\n& Fertility",
+    "co2_utilisation_circular_economy": "CO2 Utilisation &\nCircular Econ.",
+    "nutrient_supply": "Nutrient Supply",
+    "industrialisation_infrastructure": "Industrialisation &\nInfrastructure",
+    "risk_tradeoff": "Risk / Trade-off\n(Explicit)",
+    "marine_ecosystems_ocean_acidification": "Marine Ecosystems &\nOcean Acidification Mitigation",
+    "waste_valorisation": "Waste Valorisation",
+    "water_cycle_regulation": "Water Cycle\nRegulation",
+    "ghg_emission_reduction": "GHG Emission\nReduction",
+    "economic_opportunities_jobs": "Economic Opportunities\n& Jobs",
+    "industrial_development_infrastructure": "Industrial Development\n& Infrastructure",
+    "waste_heat_energy_integration": "Waste Heat &\nEnergy Integration",
+    "energy_security_resilience": "Energy Security\n& Resilience",
+    "environmental_health_benefits": "Environmental Health\nBenefits",
+    "water_management_benefits": "Water Management\nBenefits",
+    "land_ecosystem_synergies": "Land & Ecosystem\nSynergies",
+}
+
+# 3. Fixed 20-color map (interleaved tab20)
+base20 = [mcolors.to_hex(c) for c in plt.get_cmap("tab20").colors]
+colors_20 = [base20[i] for i in range(0, 20, 2)] + [base20[i] for i in range(1, 20, 2)]
+
+# Filter DACCS summary to non-'discovered:' categories with n_papers > 0
+sub = df[
+    ~df["category"].astype(str).str.startswith("discovered:") & (df["n_papers"] > 0)
+].copy()
+sub = sub.sort_values("n_papers", ascending=False).reset_index(drop=True)
+
+daccs_cats = sub["category"].tolist()
+FIXED_COLOR_MAP = {
+    cat: colors_20[i % len(colors_20)] for i, cat in enumerate(daccs_cats)
+}
+LEGEND_LABELS = {
+    cat: label_map.get(cat, cat.replace("_", " ").title()).replace("\n", " ")
+    for cat in daccs_cats
+}
+
+sizes = sub["n_papers"].astype(int).tolist()
+pcts = sub["pct_of_papers"].astype(float).tolist()
+total = sum(sizes)
+pie_colors = [FIXED_COLOR_MAP[c] for c in daccs_cats]
+
+pie_labels = [
+    f"{LEGEND_LABELS[c]}\n{v} ({p:.1f}%)" if (v / total) >= 0.035 else ""
+    for c, v, p in zip(daccs_cats, sizes, pcts)
+]
+
+# 4. Plot standalone DACCS pie chart with DACCS-specific legend
+fig, ax = plt.subplots(figsize=(12, 7.5))
+fig.patch.set_facecolor("white")
+
+ax.pie(
+    sizes,
+    labels=pie_labels,
+    colors=pie_colors,
+    startangle=90,
+    counterclock=False,
+    wedgeprops=dict(edgecolor="white", linewidth=1.1),
+    textprops=dict(fontsize=8.5),
+    labeldistance=1.08,
+)
+
+legend_handles = [
+    mpatches.Patch(
+        color=FIXED_COLOR_MAP[c],
+        label=f"{LEGEND_LABELS[c]} ({v}, {p:.1f}%)",
+    )
+    for c, v, p in zip(daccs_cats, sizes, pcts)
+]
+
+ax.legend(
+    handles=legend_handles,
+    title="Co-Benefit Categories",
+    bbox_to_anchor=(1.03, 0.5),
+    loc="center left",
+    fontsize=8.5,
+    title_fontsize=9.5,
+    frameon=True,
+    facecolor="#FAFAFA",
+    edgecolor="#DDDDDD",
+)
+
+ax.set_title(
+    "DACCS Co-Benefit Categories",
+    fontsize=13,
+    fontweight="bold",
+    loc="left",
+    pad=14,
+)
+
+# =============================================================================
+# Plot 2a: Co-benefit categories by year across CDR methods (biochar, OAE, ERW, AR, IFM)
 # =============================================================================
 import matplotlib.colors as mcolors
 import matplotlib.patches as mpatches
@@ -152,7 +404,7 @@ print("Saved combined 6-panel plot with renamed labels!")
 
 
 # =============================================================================
-# Co-benefit categories by year for DACCS
+# Plot 2b: Co-benefit categories by year for DACCS
 # =============================================================================
 import os
 import matplotlib.colors as mcolors
@@ -300,7 +552,7 @@ print("Saved DACCS plot with unique colors per category!")
 
 
 # =============================================================================
-# Publications by first-author-affiliation and study country
+# Plot 3: Publications by first-author-affiliation and study country
 # =============================================================================
 # Change paths and method label accordingly!
 XLSX_PATH = "A:/school/NTU/ES3008/sbert files/cobenefits/ew_cobenefits_results/ew_cobenefits_results.xlsx"
@@ -400,256 +652,7 @@ plt.savefig(OUT_PNG, dpi=200)
 plt.close()
 print(f"Saved {OUT_PNG}")
 
-# =============================================================================
-# Pie chart of co-benefit categories per CDR method (biochar, ERW, OAE, AR, IFM)
-# =============================================================================
-import os
-import matplotlib.colors as mcolors
-import matplotlib.patches as mpatches
-import matplotlib.pyplot as plt
-import pandas as pd
 
-# 1. Renamed & wrapped labels (from lines 30-47 of plot_cobenefit_results.py + remaining categories)
-label_map = {
-    "crop_yield_growth": "Crop Yield\n& Growth",
-    "soil_organic_carbon": "Soil Organic\nCarbon",
-    "renewable_energy_integration": "Renewable Energy\nIntegration",
-    "technology_innovation_knowledge": "Tech Innovation\n& Knowledge",
-    "air_quality": "Air Quality",
-    "biodiversity_terrestrial_ecosystems": "Terrestrial Biodiversity\n& Ecosystems",
-    "employment_livelihoods": "Employment\n& Livelihoods",
-    "soil_health_fertility": "Soil Health\n& Fertility",
-    "co2_utilisation_circular_economy": "CO2 Utilisation &\nCircular Econ.",
-    "nutrient_supply": "Nutrient Supply",
-    "industrialisation_infrastructure": "Industrialisation &\nInfrastructure",
-    "risk_tradeoff": "Risk / Trade-off\n(Explicit)",
-    "marine_ecosystems_ocean_acidification": "Marine Ecosystems &\nOcean Acidification Mitigation",
-    "waste_valorisation": "Waste Valorisation",
-    "water_cycle_regulation": "Water Cycle\nRegulation",
-    "ghg_emission_reduction": "GHG Emission\nReduction",
-    "plant_health_resilience": "Plant Health &\nResilience",
-    "erosion_reduction": "Erosion\nReduction",
-    "land_use": "Land Use",
-    "energy_security_resilience": "Energy Security &\nResilience",
-}
-
-ALL_20_CATEGORIES = list(label_map.keys())
-LEGEND_LABELS = {cat: label_map[cat].replace("\n", " ") for cat in ALL_20_CATEGORIES}
-
-# 2. Fixed 20-color map (interleaved tab20 for contrast)
-base20 = [mcolors.to_hex(c) for c in plt.get_cmap("tab20").colors]
-colors_20 = [base20[i] for i in range(0, 20, 2)] + [base20[i] for i in range(1, 20, 2)]
-FIXED_COLOR_MAP = {cat: colors_20[i] for i, cat in enumerate(ALL_20_CATEGORIES)}
-
-
-def load_summary_counts(summary_csv):
-    """Read only from *_category_summary.csv for present taxonomy categories (n_papers > 0)."""
-    if not os.path.exists(summary_csv):
-        return {}
-    sdf = pd.read_csv(summary_csv)
-    sdf = sdf[
-        ~sdf["category"].astype(str).str.startswith("discovered:")
-        & sdf["category"].isin(ALL_20_CATEGORIES)
-        & (sdf["n_papers"] > 0)
-    ]
-    return dict(zip(sdf["category"], sdf["n_papers"].astype(int)))
-
-
-base_dir = "A:/school/NTU/ES3008/sbert files/cobenefits"
-methods = [
-    ("Biochar", f"{base_dir}/biochar_cobenefits_results/biochar_cobenefits_category_summary.csv"),
-    ("AR (Afforestation / Reforestation)", f"{base_dir}/ar_cobenefits_results/ar_cobenefits_category_summary.csv"),
-    ("IFM (Improved Forest Management)", f"{base_dir}/ifm_cobenefits_results/ifm_cobenefits_category_summary.csv"),
-    ("OAE (Ocean Alkalinity Enhancement)", f"{base_dir}/oae_cobenefits_results/oae_cobenefits_category_summary.csv"),
-    ("ERW (Enhanced Rock Weathering)", f"{base_dir}/ew_cobenefits_results/ew_cobenefits_category_summary.csv"),
-]
-
-# 3. 2x3 grid: 5 method pies (axes[0:5]) + 6th empty slot for legend (axes[5])
-fig, axes = plt.subplots(2, 3, figsize=(21, 11.5))
-fig.patch.set_facecolor("white")
-axes_flat = axes.flatten()
-
-categories_seen = set()
-
-for ax, (title, s_csv) in zip(axes_flat[:5], methods):
-    cat_counts = load_summary_counts(s_csv)
-    present_cats = [c for c in ALL_20_CATEGORIES if cat_counts.get(c, 0) > 0]
-    categories_seen.update(present_cats)
-
-    if not present_cats:
-        ax.set_title(title, fontweight="bold", fontsize=11, loc="left")
-        ax.text(0.5, 0.5, "Summary CSV not found\nor no categories > 0", ha="center", va="center", transform=ax.transAxes)
-        ax.axis("off")
-        continue
-
-    sizes = [cat_counts[c] for c in present_cats]
-    total = sum(sizes)
-    pie_colors = [FIXED_COLOR_MAP[c] for c in present_cats]
-    pie_labels = [
-        f"{LEGEND_LABELS[c]}\n{v} ({v / total * 100:.1f}%)" if (v / total) >= 0.02 else ""
-        for c, v in zip(present_cats, sizes)
-    ]
-
-    ax.pie(
-        sizes,
-        labels=pie_labels,
-        colors=pie_colors,
-        startangle=90,
-        counterclock=False,
-        wedgeprops=dict(edgecolor="white", linewidth=1.0),
-        textprops=dict(fontsize=7.5),
-        labeldistance=1.08,
-    )
-    ax.set_title(f"{title} (n={total})", fontweight="bold", fontsize=11, loc="left", pad=10)
-
-# 4. Remove 6th empty subplot frame and place the shared legend in its space
-empty_ax = axes_flat[5]
-empty_ax.axis("off")
-bbox = empty_ax.get_position()
-
-legend_cats = [c for c in ALL_20_CATEGORIES if c in categories_seen]
-legend_handles = [
-    mpatches.Patch(color=FIXED_COLOR_MAP[c], label=LEGEND_LABELS[c])
-    for c in legend_cats
-]
-
-fig.legend(
-    handles=legend_handles,
-    title="Co-Benefit Category",
-    loc="center left",
-    bbox_to_anchor=(bbox.x0 + 0.01, bbox.y0 + bbox.height / 2),
-    ncol=2 if len(legend_handles) > 10 else 1,
-    fontsize=8.5,
-    title_fontsize=9.5,
-    frameon=True,
-    facecolor="#FAFAFA",
-    edgecolor="#DDDDDD",
-)
-
-fig.suptitle(
-    "Co-Benefit Category Distribution Across CDR Methods",
-    fontsize=14,
-    fontweight="bold",
-    y=0.98,
-)
-
-plt.tight_layout(rect=[0, 0, 1, 0.95])
-plt.savefig(f"{base_dir}/5_cobenefit_pies_summaryonly.png", dpi=220, bbox_inches="tight")
-plt.close(fig)
-
-# =============================================================================
-# Pie chart of co-benefit categories for DACCS
-# =============================================================================
-import matplotlib.colors as mcolors
-import matplotlib.patches as mpatches
-import matplotlib.pyplot as plt
-import pandas as pd
-
-# 1. Load DACCS summary CSV
-csv_path = "A:/school/NTU/ES3008/sbert files/cobenefits/daccs_cobenefits_results/daccs_cobenefits_category_summary.csv"
-df = pd.read_csv(csv_path)
-
-plt.rcParams['font.family'] = 'sans-serif'  # Options: 'serif', 'sans-serif', 'monospace'
-plt.rcParams['font.sans-serif'] = ['Calibri']
-
-# 2. Renamed & wrapped labels (lines 30-47 of plot_cobenefit_results.py + DACCS & extended categories)
-label_map = {
-    "crop_yield_growth": "Crop Yield\n& Growth",
-    "soil_organic_carbon": "Soil Organic\nCarbon",
-    "renewable_energy_integration": "Renewable Energy\nIntegration",
-    "technology_innovation_knowledge": "Tech Innovation\n& Knowledge",
-    "air_quality": "Air Quality",
-    "biodiversity_terrestrial_ecosystems": "Terrestrial Biodiversity\n& Ecosystems",
-    "employment_livelihoods": "Employment\n& Livelihoods",
-    "soil_health_fertility": "Soil Health\n& Fertility",
-    "co2_utilisation_circular_economy": "CO2 Utilisation &\nCircular Econ.",
-    "nutrient_supply": "Nutrient Supply",
-    "industrialisation_infrastructure": "Industrialisation &\nInfrastructure",
-    "risk_tradeoff": "Risk / Trade-off\n(Explicit)",
-    "marine_ecosystems_ocean_acidification": "Marine Ecosystems &\nOcean Acidification Mitigation",
-    "waste_valorisation": "Waste Valorisation",
-    "water_cycle_regulation": "Water Cycle\nRegulation",
-    "ghg_emission_reduction": "GHG Emission\nReduction",
-    "economic_opportunities_jobs": "Economic Opportunities\n& Jobs",
-    "industrial_development_infrastructure": "Industrial Development\n& Infrastructure",
-    "waste_heat_energy_integration": "Waste Heat &\nEnergy Integration",
-    "energy_security_resilience": "Energy Security\n& Resilience",
-    "environmental_health_benefits": "Environmental Health\nBenefits",
-    "water_management_benefits": "Water Management\nBenefits",
-    "land_ecosystem_synergies": "Land & Ecosystem\nSynergies",
-}
-
-# 3. Fixed 20-color map (interleaved tab20)
-base20 = [mcolors.to_hex(c) for c in plt.get_cmap("tab20").colors]
-colors_20 = [base20[i] for i in range(0, 20, 2)] + [base20[i] for i in range(1, 20, 2)]
-
-# Filter DACCS summary to non-'discovered:' categories with n_papers > 0
-sub = df[
-    ~df["category"].astype(str).str.startswith("discovered:") & (df["n_papers"] > 0)
-].copy()
-sub = sub.sort_values("n_papers", ascending=False).reset_index(drop=True)
-
-daccs_cats = sub["category"].tolist()
-FIXED_COLOR_MAP = {
-    cat: colors_20[i % len(colors_20)] for i, cat in enumerate(daccs_cats)
-}
-LEGEND_LABELS = {
-    cat: label_map.get(cat, cat.replace("_", " ").title()).replace("\n", " ")
-    for cat in daccs_cats
-}
-
-sizes = sub["n_papers"].astype(int).tolist()
-pcts = sub["pct_of_papers"].astype(float).tolist()
-total = sum(sizes)
-pie_colors = [FIXED_COLOR_MAP[c] for c in daccs_cats]
-
-pie_labels = [
-    f"{LEGEND_LABELS[c]}\n{v} ({p:.1f}%)" if (v / total) >= 0.035 else ""
-    for c, v, p in zip(daccs_cats, sizes, pcts)
-]
-
-# 4. Plot standalone DACCS pie chart with DACCS-specific legend
-fig, ax = plt.subplots(figsize=(12, 7.5))
-fig.patch.set_facecolor("white")
-
-ax.pie(
-    sizes,
-    labels=pie_labels,
-    colors=pie_colors,
-    startangle=90,
-    counterclock=False,
-    wedgeprops=dict(edgecolor="white", linewidth=1.1),
-    textprops=dict(fontsize=8.5),
-    labeldistance=1.08,
-)
-
-legend_handles = [
-    mpatches.Patch(
-        color=FIXED_COLOR_MAP[c],
-        label=f"{LEGEND_LABELS[c]} ({v}, {p:.1f}%)",
-    )
-    for c, v, p in zip(daccs_cats, sizes, pcts)
-]
-
-ax.legend(
-    handles=legend_handles,
-    title="Co-Benefit Categories",
-    bbox_to_anchor=(1.03, 0.5),
-    loc="center left",
-    fontsize=8.5,
-    title_fontsize=9.5,
-    frameon=True,
-    facecolor="#FAFAFA",
-    edgecolor="#DDDDDD",
-)
-
-ax.set_title(
-    "DACCS Co-Benefit Categories",
-    fontsize=13,
-    fontweight="bold",
-    loc="left",
-    pad=14,
-)
 
 plt.tight_layout()
 plt.savefig("A:/school/NTU/ES3008/sbert files/cobenefits/daccs_cobenefits_pie.png", dpi=220, bbox_inches="tight")
