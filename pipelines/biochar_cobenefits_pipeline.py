@@ -3,24 +3,6 @@
 """
 biochar_cobenefits_pipeline.py
 =========================
-One file, three stages, for the biochar co-benefit papers
-exported from Scopus (biochar_cobenefits.csv):
-
-  STAGE 1  SBERT retrieval   - split every abstract into sentences, embed them,
-                               and keep the sentences that describe co-benefits.
-  STAGE 2  Extraction        - from the retrieved sentences, pull out
-                               (a) key phrases (KeyBERT-style, SBERT-ranked),
-                               (b) results: outcome + direction + numbers,
-                               (c) study context: rock type, crop, application
-                                   rate, study type, risks/trade-offs,
-                               (d) optional: LLM structured extraction.
-  STAGE 3  Categorisation    - multi-label assignment of each paper to co-benefit
-                               sub-categories (crop yield, air quality, water
-                               quality, + others) and data-driven discovery of
-                               sub-categories you did not define.
-
-No training is required. SBERT is used as a frozen, pretrained encoder.
-
 INSTALL (once)
     pip install sentence-transformers pandas numpy scikit-learn openpyxl matplotlib
     # optional, only for --use_llm:  pip install anthropic
@@ -43,6 +25,7 @@ conda_install("ew-pipeline",
               pip = TRUE)
 
 conda_install("ew-pipeline", "sentence-transformers", pip = TRUE)   # large download (pulls in torch), takes a few minutes
+=========================
 """
 
 import argparse
