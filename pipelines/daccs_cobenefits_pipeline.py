@@ -9,20 +9,7 @@ INSTALL (once)
 
 OPEN cobenefit_configs.py
 
-Run in R console first
-
-    install.packages("reticulate")        # skip if already installed
-    library(reticulate)
-
-    conda_create("ew-pipeline", python_version = "3.11")
-
-    conda_install("ew-pipeline",
-                  c("pandas", "numpy", "scikit-learn", "openpyxl", "matplotlib"),
-                  pip = TRUE)
-
-    conda_install("ew-pipeline", "sentence-transformers", pip = TRUE)   # large download (pulls in torch), takes a few minutes
-
-RUN
+RUN in terminal
     A:/school/NTU/ES3008/miniconda/python.exe "A:/school/NTU/ES3008/sbert files/cobenefits/daccs_cobenefits_results/daccs_cobenefits_pipeline.py" --input "A:/school/NTU/ES3008/abstract csv/daccs_cobenefits.csv" --gold_xlsx "A:/school/NTU/ES3008/Meta-analysis_Keywords (2).xlsx"
     
     # optional: LLM structured extraction (needs ANTHROPIC_API_KEY)
